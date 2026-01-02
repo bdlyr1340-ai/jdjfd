@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#050816" />
+  <title>متجر CD</title>
+  <style>
+    :root{
+      --bg0:#030513;
+      --bg1:#060a22;
+      --glass: rgba(255,255,255,.07);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.66);
+      --accent: #7c3aed;
+      --accent2:#22d3ee;
+      --good:#34d399;
+      --warn:#fb7185;
+      --shadow: 0 24px 80px rgba(0,0,0,.6);
+      --radius: 18px;
+      --spot-x: 50%;
+      --spot-y: 30%;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 70% 20%, rgba(124,58,237,.18), transparent 60%),
+        radial-gradient(900px 600px at 20% 80%, rgba(34,211,238,.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1) 70%, #020312);
+      overflow-x:hidden;
+    }
+
+    /* Canvas starfield */
+    #starfield{
+      position:fixed;
+      inset:0;
+      width:100%;
+      height:100%;
+      z-index:-3;
+      background: radial-gradient(1000px 600px at 50% 10%, rgba(255,255,255,.08), transparent 60%);
+    }
+
+    /* Dynamic spotlight overlay */
+    .spotlight{
+      position:fixed;
+      inset:0;
+      z-index:-2;
+      pointer-events:none;
+      background:
+        radial-gradient(600px 420px at var(--spot-x) var(--spot-y), rgba(124,58,237,.18), transparent 60%),
+        radial-gradient(520px 380px at calc(var(--spot-x) + 8%) calc(var(--spot-y) + 12%), rgba(34,211,238,.14), transparent 62%);
+      mix-blend-mode: screen;
+      filter: blur(0.5px);
+    }
+
+    /* Nebula + scanlines (subtle) */
+    .atmos{
+      position:fixed;
+      inset:-40px;
+      z-index:-1;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 500px at 20% 15%, rgba(255,255,255,.06), transparent 55%),
+        radial-gradient(1100px 650px at 85% 75%, rgba(255,255,255,.04), transparent 60%),
+        repeating-linear-gradient(
+          180deg,
+          rgba(255,255,255,.028),
+          rgba(255,255,255,.028) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      opacity:.25;
+      mask-image: radial-gradient(900px 700px at 50% 30%, #000 35%, transparent 75%);
+    }
+
+    /* Layout */
+    .wrap{
+      width:min(1140px, calc(100% - 32px));
+      margin:0 auto;
+      padding: 22px 0 64px;
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:20;
+      padding:14px 0;
+      backdrop-filter: blur(12px);
+      background: linear-gradient(180deg, rgba(3,5,19,.72), rgba(3,5,19,.28));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .nav{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      justify-content:space-between;
+      width:min(1140px, calc(100% - 32px));
+      margin:0 auto;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      user-select:none;
+    }
+    .logo{
+      width:44px; height:44px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), transparent 35%),
+        radial-gradient(circle at 70% 70%, rgba(34,211,238,.22), transparent 45%),
+        linear-gradient(135deg, rgba(124,58,237,.9), rgba(34,211,238,.75));
+      box-shadow: 0 10px 28px rgba(124,58,237,.28), 0 10px 28px rgba(34,211,238,.18);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo::after{
+      content:"";
+      position:absolute; inset:-40%;
+      background: conic-gradient(from 220deg, transparent, rgba(255,255,255,.18), transparent);
+      animation: spin 6s linear infinite;
+      opacity:.7;
+    }
+    @keyframes spin { to{ transform: rotate(360deg);} }
+
+    .brand h1{
+      margin:0;
+      font-size: 18px;
+      letter-spacing:.3px;
+    }
+    .brand small{
+      display:block;
+      color:var(--muted);
+      margin-top:2px;
+      font-size:12px;
+    }
+
+    .nav-actions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .btn{
+      appearance:none;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, filter .18s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.22);
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      font-weight:650;
+      text-decoration:none;
+      user-select:none;
+    }
+    .btn:hover{
+      transform: translateY(-1px);
+      background: rgba(255,255,255,.085);
+      border-color: rgba(255,255,255,.22);
+      box-shadow: 0 16px 40px rgba(0,0,0,.32);
+    }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+
+    .btn.primary{
+      border-color: rgba(124,58,237,.35);
+      background: linear-gradient(135deg, rgba(124,58,237,.22), rgba(34,211,238,.14));
+    }
+    .pill{
+      font-size:12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.22);
+      color: rgba(255,255,255,.82);
+    }
+
+    /* Hero */
+    .hero{
+      padding: 56px 0 10px;
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1.3fr .7fr;
+      gap: 18px;
+      align-items:stretch;
+    }
+    .panel{
+      border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+      position:relative;
+    }
+    .panel::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(600px 260px at 20% 0%, rgba(124,58,237,.24), transparent 62%),
+        radial-gradient(520px 280px at 90% 20%, rgba(34,211,238,.16), transparent 58%);
+      pointer-events:none;
+      opacity:.85;
+    }
+    .panel > *{ position:relative; }
+    .hero-main{
+      padding: 22px 22px 18px;
+    }
+    .hero h2{
+      margin:0 0 8px;
+      font-size: clamp(26px, 3.4vw, 40px);
+      line-height:1.2;
+    }
+    .hero p{
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height:1.9;
+    }
+    .hero .cta{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .note{
+      font-size:12px;
+      color: rgba(255,255,255,.66);
+      display:flex;
+      gap:8px;
+      align-items:center;
+      margin-top:14px;
+    }
+    .dot{
+      width:10px; height:10px;
+      border-radius:50%;
+      background: radial-gradient(circle at 35% 35%, #fff, rgba(255,255,255,0) 60%),
+        linear-gradient(135deg, rgba(124,58,237,1), rgba(34,211,238,1));
+      box-shadow: 0 0 18px rgba(34,211,238,.5), 0 0 18px rgba(124,58,237,.45);
+    }
+
+    .hero-side{
+      padding: 18px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      justify-content:space-between;
+    }
+    .stat{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+      border-radius: 16px;
+      padding: 14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .stat::after{
+      content:"";
+      position:absolute;
+      inset:-60%;
+      background: conic-gradient(from 90deg, transparent 0 55%, rgba(255,255,255,.12), transparent 70% 100%);
+      animation: spin 7s linear infinite;
+      opacity:.65;
+    }
+    .stat > *{ position:relative; }
+    .stat b{ display:block; font-size:14px; margin-bottom:6px; }
+    .stat span{ color: var(--muted); font-size:13px; line-height:1.8; }
+
+    /* Sections */
+    section{
+      padding: 22px 0 0;
+      scroll-margin-top: 92px;
+    }
+    .section-title{
+      display:flex;
+      align-items:end;
+      justify-content:space-between;
+      gap:12px;
+      margin: 24px 0 12px;
+    }
+    .section-title h3{
+      margin:0;
+      font-size: 18px;
+      letter-spacing:.2px;
+    }
+    .section-title p{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* Categories */
+    .categories{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+    .category{
+      grid-column: span 12;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+      box-shadow: 0 18px 60px rgba(0,0,0,.38);
+      backdrop-filter: blur(14px);
+      position:relative;
+      overflow:hidden;
+    }
+    .category::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(500px 260px at 18% 0%, rgba(124,58,237,.22), transparent 65%),
+        radial-gradient(520px 280px at 88% 30%, rgba(34,211,238,.14), transparent 62%);
+      opacity:.8;
+      pointer-events:none;
+    }
+    .category > *{ position:relative; }
+
+    .cat-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      padding: 8px 6px 12px;
+    }
+    .cat-head h4{
+      margin:0;
+      font-size: 16px;
+    }
+    .cat-head .tag{
+      font-size:12px;
+      color: rgba(255,255,255,.76);
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+      padding: 6px 10px;
+      border-radius:999px;
+    }
+
+    .plans{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+      padding: 4px;
+    }
+    .plan{
+      grid-column: span 12;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.20);
+      border-radius: 18px;
+      padding: 14px;
+      position:relative;
+      overflow:hidden;
+      transform-style: preserve-3d;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .plan::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(500px 260px at 20% 0%, rgba(124,58,237,.22), transparent 62%);
+      opacity:.55;
+      pointer-events:none;
+    }
+    .plan:hover{
+      border-color: rgba(255,255,255,.22);
+      background: rgba(0,0,0,.26);
+      box-shadow: 0 22px 70px rgba(0,0,0,.55);
+      filter: saturate(1.1);
+    }
+    .plan > *{ position:relative; }
+
+    .plan-top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:10px;
+    }
+    .plan-title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .plan-title b{
+      font-size: 15px;
+      letter-spacing:.2px;
+    }
+    .price{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:4px;
+      text-align:left;
+    }
+    .price strong{
+      font-size: 18px;
+      color: rgba(255,255,255,.95);
+    }
+    .price small{
+      color: var(--muted);
+      font-size:12px;
+    }
+    .features{
+      margin: 8px 0 12px;
+      padding:0;
+      list-style:none;
+      display:grid;
+      gap: 6px;
+      color: rgba(255,255,255,.78);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .features li{
+      display:flex;
+      gap:8px;
+      align-items:flex-start;
+    }
+    .chk{
+      width:16px; height:16px;
+      border-radius: 6px;
+      margin-top:2px;
+      background: linear-gradient(135deg, rgba(52,211,153,.95), rgba(34,211,238,.75));
+      box-shadow: 0 0 20px rgba(52,211,153,.25);
+      flex: 0 0 16px;
+    }
+
+    .plan-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .mini{
+      font-size:12px;
+      color: rgba(255,255,255,.64);
+    }
+
+    /* Footer */
+    footer{
+      margin-top: 28px;
+      padding: 24px 0 44px;
+      border-top: 1px solid rgba(255,255,255,.08);
+      color: rgba(255,255,255,.72);
+    }
+    footer .foot{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    /* Sound Gate (modal) */
+    .sound-gate{
+      position:fixed;
+      inset:0;
+      z-index:50;
+      display:grid;
+      place-items:center;
+      background: rgba(0,0,0,.56);
+      backdrop-filter: blur(10px);
+      padding: 18px;
+    }
+    .gate-card{
+      width:min(520px, 100%);
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      box-shadow: 0 30px 90px rgba(0,0,0,.65);
+      overflow:hidden;
+      position:relative;
+    }
+    .gate-card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(600px 260px at 15% 0%, rgba(124,58,237,.28), transparent 62%),
+        radial-gradient(520px 280px at 85% 30%, rgba(34,211,238,.18), transparent 62%);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .gate-body{
+      position:relative;
+      padding: 18px 16px 16px;
+      text-align:center;
+    }
+    .gate-body h3{
+      margin: 6px 0 8px;
+      font-size: 18px;
+    }
+    .gate-body p{
+      margin:0 0 14px;
+      color: rgba(255,255,255,.72);
+      font-size: 13px;
+      line-height:1.8;
+    }
+
+    /* Responsive */
+    @media (min-width: 720px){
+      .plan{ grid-column: span 6; }
+      .category{ padding:16px; }
+    }
+    @media (min-width: 980px){
+      .category{ grid-column: span 6; }
+      .hero-grid{ grid-template-columns: 1.2fr .8fr; }
+      .plan{ grid-column: span 6; }
+    }
+    @media (max-width: 980px){
+      .hero-grid{ grid-template-columns: 1fr; }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .logo::after, .stat::after{ animation:none; }
+      .btn, .plan{ transition:none; }
+    }
+
+    /* Tiny helper */
+    .sep{ height:1px; background: rgba(255,255,255,.08); margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="spotlight" aria-hidden="true"></div>
+  <div class="atmos" aria-hidden="true"></div>
+
+  <!-- Sound gate -->
+  <div id="soundGate" class="sound-gate" role="dialog" aria-modal="true" aria-label="تفعيل الصوت">
+    <div class="gate-card">
+      <div class="gate-body">
+        <div class="logo" style="margin:0 auto 10px; width:56px; height:56px; border-radius:18px;"></div>
+        <h3>تشغيل وضع الفضاء؟ 🔊</h3>
+        <p>
+          لتجربة كاملة (مؤثرات دخول + لمس + أجواء فضائية)، اضغط <b>تفعيل الصوت</b>.
+          <br/>تقدر تطفيه بأي وقت من الزر بالأعلى.
+        </p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn primary" id="enableSoundBtn">تفعيل الصوت</button>
+          <button class="btn" id="skipSoundBtn">بدون صوت</button>
+        </div>
+        <div class="note" style="justify-content:center; margin-top:12px;">
+          <span class="dot"></span>
+          <span>متجر CD — عالم خدمات الذكاء الاصطناعي</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="nav">
+      <div class="brand" role="banner">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>متجر CD</h1>
+          <small>أهلاً بكم في متجر CD — دخلتوا لعالمي الخاص ✨</small>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <span class="pill" id="statusPill">الصوت: غير مفعّل</span>
+        <button class="btn" id="soundToggleBtn" title="تشغيل/إيقاف الصوت">🔊 الصوت</button>
+        <a class="btn primary" href="#plans" id="goPlansBtn">🚀 الإشتراكات</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" id="top">
+      <div class="hero-grid">
+        <div class="panel hero-main" id="heroPanel">
+          <h2>أهلاً بكم في متجر CD</h2>
+          <p>
+            أنتم الآن دخلتم إلى عالمي الخاص — نوفر لكم كل ما تحتاجون من خدمات الذكاء الاصطناعي،
+            بتجربة ديناميكية “كأنك داخل الفضاء الخارجي” 💫
+          </p>
+          <div class="cta">
+            <a class="btn primary" href="#plans" id="ctaStart">ابدأ واختَر اشتراكك ✨</a>
+            <button class="btn" id="warpBtn">🌀 تفعيل Warp</button>
+          </div>
+          <div class="note">
+            <span class="dot"></span>
+            <span>لمّس/مرّر على البطاقات وشوف الإضاءات + اسمع المؤثرات (إذا مفعل الصوت)</span>
+          </div>
+        </div>
+
+        <div class="panel hero-side">
+          <div class="stat">
+            <b>⚡ سرعة تنفيذ</b>
+            <span>طلبك يوصلني على واتساب مباشرة وبنفس التفاصيل.</span>
+          </div>
+          <div class="stat">
+            <b>🛡️ تجربة أنيقة</b>
+            <span>إضاءات، توهج، وحركة نجوم — واجهة متطورة ومريحة.</span>
+          </div>
+          <div class="stat">
+            <b>📩 واتساب</b>
+            <span>رقم الطلب: <bdir="ltr">07728257333</bdir></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="plans">
+      <div class="section-title">
+        <div>
+          <h3>نوعيات الإشتراكات</h3>
+          <p>كل خانة فيها اشتراكات — اضغط “طلب” ويحولك مباشرة للواتساب.</p>
+        </div>
+        <span class="pill">مؤثرات لمس + أضواء تفاعلية</span>
+      </div>
+
+      <div class="categories">
+
+        <!-- Category 1: ChatGPT -->
+        <div class="category">
+          <div class="cat-head">
+            <h4>الخانة الأولى — اشتراكات جات جي بي تي</h4>
+            <span class="tag">ChatGPT</span>
+          </div>
+
+          <div class="plans">
+            <article class="plan" data-accent="purple" data-plan="اشتراك جات جي بي تي برو" data-price="15,000" data-period="شهرياً">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك جات جي بي تي برو</b>
+                  <small class="mini">مناسب للي يريد أقوى تجربة</small>
+                </div>
+                <div class="price">
+                  <strong>15,000</strong>
+                  <small>شهرياً</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>استخدام مريح وسريع</span></li>
+                <li><span class="chk"></span><span>مناسب للأعمال والمشاريع</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">يتم إرسال تفاصيل الاشتراك تلقائياً</span>
+              </div>
+            </article>
+
+            <article class="plan" data-accent="cyan" data-plan="اشتراك جات جي بي تي بلاس" data-price="10,000" data-period="شهرياً">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك جات جي بي تي بلاس</b>
+                  <small class="mini">أفضل توازن بين السعر والاستخدام</small>
+                </div>
+                <div class="price">
+                  <strong>10,000</strong>
+                  <small>شهرياً</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>مناسب للدراسة والعمل</span></li>
+                <li><span class="chk"></span><span>تجربة سلسة وثابتة</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">زر واحد ويجهز الطلب</span>
+              </div>
+            </article>
+
+            <article class="plan" data-accent="green" data-plan="اشتراك جات جي بي تي (3 أشهر)" data-price="35,000" data-period="لمدة 3 أشهر">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك جات جي بي تي (3 أشهر)</b>
+                  <small class="mini">أفضل خيار إذا تريد توفير</small>
+                </div>
+                <div class="price">
+                  <strong>35,000</strong>
+                  <small>لمدة 3 أشهر</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>مدة أطول بسعر أوفر</span></li>
+                <li><span class="chk"></span><span>مناسب للمشاريع المتوسطة</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">اكتب ملاحظاتك داخل واتساب</span>
+              </div>
+            </article>
+
+            <article class="plan" data-accent="pink" data-plan="اشتراك جات جي بي تي GO" data-price="50,000" data-period="سنوياً">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك جات جي بي تي GO</b>
+                  <small class="mini">سنة كاملة — راحة بال</small>
+                </div>
+                <div class="price">
+                  <strong>50,000</strong>
+                  <small>سنوياً</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>اشتراك سنوي شامل</span></li>
+                <li><span class="chk"></span><span>ممتاز للاستخدام المستمر</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">تحويل مباشر للطلب</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Category 2: Gemini -->
+        <div class="category">
+          <div class="cat-head">
+            <h4>الخانة الثانية — اشتراك جميناي</h4>
+            <span class="tag">Gemini</span>
+          </div>
+
+          <div class="plans">
+            <article class="plan" data-accent="cyan" data-plan="اشتراك جميناي السنوي برو" data-price="40,000" data-period="سنوياً">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك جميناي السنوي برو</b>
+                  <small class="mini">خيار سنوي قوي</small>
+                </div>
+                <div class="price">
+                  <strong>40,000</strong>
+                  <small>سنوياً</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>مناسب للاستخدام الطويل</span></li>
+                <li><span class="chk"></span><span>استقرار وسهولة</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">يتم إرسال اسم الباقة والسعر تلقائياً</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Category 3: Canva -->
+        <div class="category">
+          <div class="cat-head">
+            <h4>الخانة الثالثة — اشتراك كانفا</h4>
+            <span class="tag">Canva</span>
+          </div>
+
+          <div class="plans">
+            <article class="plan" data-accent="purple" data-plan="اشتراك كانفا برو" data-price="10,000" data-period="سنوياً">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك كانفا برو</b>
+                  <small class="mini">تصميم احترافي بسهولة</small>
+                </div>
+                <div class="price">
+                  <strong>10,000</strong>
+                  <small>سنوياً</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>مثالي للتصميم والمحتوى</span></li>
+                <li><span class="chk"></span><span>سريع ومريح للطلاب والصفحات</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">تواصل مباشر</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Category 4: CapCut -->
+        <div class="category">
+          <div class="cat-head">
+            <h4>كاب كات</h4>
+            <span class="tag">CapCut</span>
+          </div>
+
+          <div class="plans">
+            <article class="plan" data-accent="pink" data-plan="اشتراك كاب كات" data-price="10,000" data-period="شهرياً">
+              <div class="plan-top">
+                <div class="plan-title">
+                  <b>اشتراك كاب كات</b>
+                  <small class="mini">تحرير فيديو بسلاسة</small>
+                </div>
+                <div class="price">
+                  <strong>10,000</strong>
+                  <small>شهرياً</small>
+                </div>
+              </div>
+              <ul class="features">
+                <li><span class="chk"></span><span>مناسب لصناعة الريلز والتيك توك</span></li>
+                <li><span class="chk"></span><span>خيار شهري مرن</span></li>
+              </ul>
+              <div class="plan-actions">
+                <button class="btn primary orderBtn">🟢 طلب على واتساب</button>
+                <span class="mini">ارسال الطلب تلقائياً</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <footer>
+      <div class="foot">
+        <div>
+          <b>متجر CD</b>
+          <div style="margin-top:6px; color: rgba(255,255,255,.62); font-size:13px;">
+            جاهزين لطلباتكم — واتساب: <bdir="ltr">07728257333</bdir>
+          </div>
+        </div>
+        <a class="btn" id="whatsFooter" href="#" rel="noopener">📲 فتح واتساب</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /***********************
+     * WhatsApp Order
+     ***********************/
+    const WHATSAPP_INTL = "9647728257333"; // 0772... -> +964 772...
+    function openWhatsApp(message){
+      const url = `https://wa.me/${WHATSAPP_INTL}?text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    /***********************
+     * WebAudio: Space SFX
+     ***********************/
+    let audio = {
+      ctx: null,
+      master: null,
+      ambientGain: null,
+      enabled: false,
+      lastHoverAt: 0,
+      warp: false
+    };
+
+    function initAudio(){
+      if (audio.ctx) return;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const master = ctx.createGain();
+      master.gain.value = 0.55;
+      master.connect(ctx.destination);
+
+      // Ambient bed
+      const ambientGain = ctx.createGain();
+      ambientGain.gain.value = 0.12;
+      ambientGain.connect(master);
+
+      // Low hum
+      const hum = ctx.createOscillator();
+      const humGain = ctx.createGain();
+      hum.type = "sine";
+      hum.frequency.value = 55;
+      humGain.gain.value = 0.18;
+      hum.connect(humGain).connect(ambientGain);
+
+      // Shimmer
+      const shimmer = ctx.createOscillator();
+      const shimmerGain = ctx.createGain();
+      shimmer.type = "triangle";
+      shimmer.frequency.value = 220;
+      shimmerGain.gain.value = 0.05;
+      shimmer.connect(shimmerGain).connect(ambientGain);
+
+      // Noise (stars)
+      const noise = ctx.createBufferSource();
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i=0;i<data.length;i++){
+        data[i] = (Math.random()*2 - 1) * 0.25;
+      }
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 900;
+      bp.Q.value = 0.8;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.08;
+
+      noise.connect(bp).connect(noiseGain).connect(ambientGain);
+
+      // Slow LFO for atmosphere
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.type = "sine";
+      lfo.frequency.value = 0.08;
+      lfoGain.gain.value = 0.05;
+      lfo.connect(lfoGain).connect(ambientGain.gain);
+
+      hum.start();
+      shimmer.start();
+      noise.start();
+      lfo.start();
+
+      audio.ctx = ctx;
+      audio.master = master;
+      audio.ambientGain = ambientGain;
+    }
+
+    function setSoundEnabled(on){
+      audio.enabled = !!on;
+      const pill = document.getElementById("statusPill");
+      pill.textContent = on ? "الصوت: مفعّل" : "الصوت: غير مفعّل";
+      const iconBtn = document.getElementById("soundToggleBtn");
+      iconBtn.textContent = on ? "🔇 كتم" : "🔊 الصوت";
+      if (!audio.ctx) return;
+      audio.master.gain.setTargetAtTime(on ? 0.55 : 0.0, audio.ctx.currentTime, 0.04);
+    }
+
+    function whoosh(){
+      if (!audio.enabled || !audio.ctx) return;
+      const ctx = audio.ctx;
+
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      const f = ctx.createBiquadFilter();
+
+      o.type = "sawtooth";
+      f.type = "lowpass";
+      f.frequency.value = 1200;
+
+      o.frequency.setValueAtTime(900, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.55);
+
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.60);
+
+      o.connect(f).connect(g).connect(audio.master);
+      o.start();
+      o.stop(ctx.currentTime + 0.62);
+    }
+
+    function blip(freq=880, dur=0.08){
+      if (!audio.enabled || !audio.ctx) return;
+      const ctx = audio.ctx;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+
+      o.connect(g).connect(audio.master);
+      o.start();
+      o.stop(ctx.currentTime + dur + 0.02);
+    }
+
+    function zap(){
+      if (!audio.enabled || !audio.ctx) return;
+      const ctx = audio.ctx;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i=0;i<256;i++){
+        const x = (i/255)*2 - 1;
+        curve[i] = Math.tanh(2.2*x);
+      }
+      shaper.curve = curve;
+      shaper.oversample = "4x";
+
+      o.type = "square";
+      o.frequency.setValueAtTime(180, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.10);
+
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.20, ctx.currentTime + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
+
+      o.connect(shaper).connect(g).connect(audio.master);
+      o.start();
+      o.stop(ctx.currentTime + 0.16);
+    }
+
+    /***********************
+     * Starfield Canvas
+     ***********************/
+    const canvas = document.getElementById("starfield");
+    const ctx2d = canvas.getContext("2d", { alpha: true });
+
+    let W=0,H=0, DPR=1;
+    let stars = [];
+    let speed = 0.6;
+
+    function resize(){
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.width = Math.floor(window.innerWidth * DPR);
+      H = canvas.height = Math.floor(window.innerHeight * DPR);
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+
+      const count = Math.floor((window.innerWidth * window.innerHeight) / 9000);
+      stars = Array.from({length: Math.max(120, count)}, () => ({
+        x: (Math.random()*2 - 1) * W,
+        y: (Math.random()*2 - 1) * H,
+        z: Math.random() * W,
+        r: Math.random()*1.4 + 0.3
+      }));
+    }
+    window.addEventListener("resize", resize);
+
+    function draw(){
+      ctx2d.clearRect(0,0,W,H);
+      ctx2d.save();
+      ctx2d.translate(W/2, H/2);
+
+      const warpMul = audio.warp ? 3.2 : 1.0;
+      const localSpeed = speed * warpMul * DPR;
+
+      for (const s of stars){
+        s.z -= localSpeed;
+        if (s.z <= 1){
+          s.z = W;
+          s.x = (Math.random()*2 - 1) * W;
+          s.y = (Math.random()*2 - 1) * H;
+          s.r = Math.random()*1.4 + 0.3;
+        }
+        const k = 128 / s.z;
+        const x = s.x * k;
+        const y = s.y * k;
+        const size = s.r * k * 1.8;
+
+        const alpha = Math.min(1, 0.2 + (1 - s.z / W));
+        ctx2d.globalAlpha = alpha;
+
+        // star
+        ctx2d.beginPath();
+        ctx2d.arc(x, y, Math.max(0.7, size), 0, Math.PI*2);
+        ctx2d.fillStyle = "rgba(255,255,255,0.9)";
+        ctx2d.fill();
+
+        // warp trail
+        if (audio.warp){
+          ctx2d.globalAlpha = alpha * 0.25;
+          ctx2d.beginPath();
+          ctx2d.moveTo(x, y);
+          ctx2d.lineTo(x * 1.25, y * 1.25);
+          ctx2d.strokeStyle = "rgba(34,211,238,0.8)";
+          ctx2d.lineWidth = Math.max(1, size*0.8);
+          ctx2d.stroke();
+        }
+      }
+      ctx2d.restore();
+      requestAnimationFrame(draw);
+    }
+
+    /***********************
+     * Interactive Lights + Tilt
+     ***********************/
+    function setSpotlightFromEvent(e){
+      const x = (e.clientX / window.innerWidth) * 100;
+      const y = (e.clientY / window.innerHeight) * 100;
+      document.documentElement.style.setProperty("--spot-x", x.toFixed(2) + "%");
+      document.documentElement.style.setProperty("--spot-y", y.toFixed(2) + "%");
+    }
+    window.addEventListener("pointermove", setSpotlightFromEvent, {passive:true});
+
+    function tiltCard(card, e){
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      const rx = (py - 0.5) * -8;
+      const ry = (px - 0.5) * 10;
+      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
+    }
+    function resetTilt(card){
+      card.style.transform = "";
+    }
+
+    /***********************
+     * Bind plan buttons
+     ***********************/
+    const orderButtons = document.querySelectorAll(".orderBtn");
+    orderButtons.forEach(btn=>{
+      btn.addEventListener("pointerdown", ()=> zap());
+      btn.addEventListener("click", (e)=>{
+        const card = e.currentTarget.closest(".plan");
+        const plan = card.dataset.plan || "اشتراك";
+        const price = card.dataset.price || "";
+        const period = card.dataset.period || "";
+        const msg =
+`السلام عليكم 🌟
+أريد طلب: ${plan}
+السعر: ${price} دينار
+المدة: ${period}
+(مرسل من موقع متجر CD 🚀)`;
+        openWhatsApp(msg);
+      });
+    });
+
+    // Hover/touch sound on interactive elements
+    const interactive = [
+      ...document.querySelectorAll(".btn, .plan, .category, .stat, .logo")
+    ];
+    interactive.forEach(el=>{
+      el.addEventListener("pointerenter", ()=>{
+        const now = performance.now();
+        if (now - audio.lastHoverAt > 70) { // throttle
+          blip(760 + Math.random()*220, 0.06);
+          audio.lastHoverAt = now;
+        }
+      }, {passive:true});
+
+      el.addEventListener("pointerdown", ()=> blip(520 + Math.random()*180, 0.07));
+    });
+
+    // Tilt plans
+    document.querySelectorAll(".plan").forEach(card=>{
+      card.addEventListener("pointermove", (e)=> tiltCard(card, e));
+      card.addEventListener("pointerleave", ()=> resetTilt(card));
+    });
+
+    /***********************
+     * Sound Gate + Controls
+     ***********************/
+    const gate = document.getElementById("soundGate");
+    const enableSoundBtn = document.getElementById("enableSoundBtn");
+    const skipSoundBtn = document.getElementById("skipSoundBtn");
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+
+    function closeGate(){
+      gate.style.display = "none";
+    }
+
+    enableSoundBtn.addEventListener("click", async ()=>{
+      initAudio();
+      try { await audio.ctx.resume(); } catch(_){}
+      setSoundEnabled(true);
+      whoosh();
+      closeGate();
+    });
+
+    skipSoundBtn.addEventListener("click", ()=>{
+      initAudio(); // still init so toggle can work later
+      setSoundEnabled(false);
+      closeGate();
+    });
+
+    soundToggleBtn.addEventListener("click", async ()=>{
+      initAudio();
+      try { await audio.ctx.resume(); } catch(_){}
+      setSoundEnabled(!audio.enabled);
+      if (audio.enabled) blip(920, 0.08);
+    });
+
+    // CTA & Warp
+    const warpBtn = document.getElementById("warpBtn");
+    warpBtn.addEventListener("click", async ()=>{
+      initAudio();
+      try { await audio.ctx.resume(); } catch(_){}
+      audio.warp = !audio.warp;
+      warpBtn.textContent = audio.warp ? "🛑 إيقاف Warp" : "🌀 تفعيل Warp";
+      if (audio.warp) whoosh(); else blip(640, 0.09);
+    });
+
+    document.getElementById("ctaStart").addEventListener("click", ()=>{
+      if (audio.enabled) whoosh();
+    });
+
+    // Footer WhatsApp
+    document.getElementById("whatsFooter").addEventListener("click", (e)=>{
+      e.preventDefault();
+      openWhatsApp("السلام عليكم 🌟\nأريد الاستفسار/الطلب من متجر CD 🚀");
+    });
+
+    // Start visuals
+    resize();
+    draw();
+
+    // Small “entry” effect (no sound until enabled)
+    window.addEventListener("load", ()=>{
+      // Nudge spotlight
+      document.documentElement.style.setProperty("--spot-x", "55%");
+      document.documentElement.style.setProperty("--spot-y", "28%");
+    });
+  </script>
+</body>
+</html>
